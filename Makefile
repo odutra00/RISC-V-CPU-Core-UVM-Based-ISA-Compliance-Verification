@@ -48,9 +48,9 @@ PUSHBK   = $(ASM_DIR)/trace_pushBack.log
 #################################################
 # FLAGS
 #################################################
-ASFLAGS = -march=rv32i -mabi=ilp32
+ASFLAGS = -march=rv32if -mabi=ilp32   # RV32F aceito (IP_RISCV v4); programas RV32I não mudam
 # LDFLAGS = -m elf32lriscv -N -T $(LDFILE)
-LDFLAGS = -march=rv32i -mabi=ilp32 -nostdlib -T $(LDFILE)
+LDFLAGS = -march=rv32if -mabi=ilp32 -nostdlib -T $(LDFILE)
 
 #################################################
 # XRUN / UVM
@@ -135,7 +135,7 @@ hex: $(ELF)
 trace: $(ELF)
 	@echo "Running Spike in background..."
 	# Roda o Spike em segundo plano (&) e salva o ID do processo ($!)
-	@$(SPIKE) --isa=RV32IM_ZICSR_ZIFENCEI \
+	@$(SPIKE) --isa=RV32IMF_ZICSR_ZIFENCEI \
 	          --log-commits \
 	          $(ELF) > $(TRACE) 2>&1 & \
 	          SPIKE_PID=$$! ; \

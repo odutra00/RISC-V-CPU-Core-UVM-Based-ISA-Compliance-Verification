@@ -4,7 +4,7 @@ interface commit_if(input logic clk, input logic rst_n);
   logic        valid;
   logic [63:0] pc;
   logic [31:0] instr;
-  logic [4:0]  rd_addr;
+  logic [5:0]  rd_addr;  // 0..31: x0..x31; 32..63: f0..f31 (RV32F)
   logic [63:0] rd_data;
   logic        mem_we;
   logic [63:0] mem_addr;

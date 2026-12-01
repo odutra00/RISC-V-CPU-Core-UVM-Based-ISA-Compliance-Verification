@@ -211,7 +211,7 @@ project/
 │
 -├── hw
 -│   ├── filelist_rtl.f (Liste todos os arquivos de seu projeto; o arquivo do repositório é um modelo,
--│   │                   com os arquivos do IP_RISCV v3: troque pelos seus)
+-│   │                   com os arquivos do IP_RISCV v4: troque pelos seus)
 -│   └── rtl - arquivos que implementam seu projeto
 -│       │
 -│       ├── cpu_wrapper.sv
@@ -297,7 +297,7 @@ O programa também pode ser escolhido na linha de comando, sem editar o `Makefil
 make full SRC=assembly/teste_v2_word.asm MEM=word
 ```
 
-Os programas `assembly/teste_<versão>_<word|byte>.asm` testam as versões do IP_RISCV (`v1.1`, `v1.2`, `v2` e `v3`, *tags* do repositório IP_RISCV); os das versões sem *forwarding* já trazem os NOPs necessários.
+Os programas `assembly/teste_<versão>_<word|byte>.asm` testam as versões do IP_RISCV (`v1.1`, `v1.2`, `v2`, `v3` e `v4`, *tags* do repositório IP_RISCV); os das versões sem *forwarding* já trazem os NOPs necessários. Os da `v4` (RV32IF) começam habilitando a FPU no Spike (`lui t0, 0x2` e `csrs mstatus, t0`; o IP trata o `csrs` como instrução sem efeito), e o ambiente compara também as escritas no Register File F (`rd_addr` = 32 + n para `fn`).
 
 
 
@@ -647,7 +647,9 @@ SPIKE   = /opt/riscv/bin/spike
 
 A ISA utilizada na compilação é definida principalmente pela flag:
 
-**LDFLAGS = -march=rv32i -mabi=ilp32 -nostdlib -T $(LDFILE)**
+**LDFLAGS = -march=rv32if -mabi=ilp32 -nostdlib -T $(LDFILE)**
+
+(Desde a v4 do IP_RISCV, o padrão é `rv32if`, que também monta os programas RV32I sem mudança; o Spike roda com `--isa=RV32IMF_ZICSR_ZIFENCEI`.)
 
 Caso deseje utilizar extensões diferentes da ISA, altere o parâmetro **-march**. 
 

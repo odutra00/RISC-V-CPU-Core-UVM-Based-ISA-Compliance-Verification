@@ -45,7 +45,8 @@ pattern = re.compile(
     r'core\s+\d+:\s+\d+\s+'
     r'0x([0-9a-fA-F]+)\s+'
     r'\(0x([0-9a-fA-F]+)\)\s+'
-    r'x(\d+)\s+'
+    r'(?:c\d+_\w+\s+0x[0-9a-fA-F]+\s+)*'   # CSRs escritos antes do registrador (ex.: c1_fflags nas operações F): ignorados, o IP não tem CSRs
+    r'([xf])(\d+)\s+'
     r'0x([0-9a-fA-F]+)'
 )
 
@@ -62,13 +63,14 @@ with open(TRACE_LOG) as f:
             continue
 
         instr = int(m.group(2), 16)
-        rd    = int(m.group(3))
-        data  = int(m.group(4), 16)
+        # registradores F (RV32F) vão para rd = 32 + n (f0 a f31), como no cpu_wrapper
+        rd    = int(m.group(4)) + (32 if m.group(3) == 'f' else 0)
+        data  = int(m.group(5), 16) & 0xFFFFFFFF
 
-        # JAL escreve PC+4 em rd
+        # JAL e JALR escrevem PC+4 em rd, e AUIPC escreve PC + imediato (IP_RISCV v4)
         # Spike usa endereço absoluto
         # DUT usa endereço relativo
-        if rd != 0 and (instr & 0x7f) == 0x6f and data >= BASE:
+        if rd != 0 and (instr & 0x7f) in (0x6f, 0x67, 0x17) and data >= BASE:
             data -= BASE
 
         pc -= BASE

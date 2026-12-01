@@ -78,18 +78,19 @@ class ref_scoreboard extends uvm_component;
         if (!ok) begin
           `uvm_error("CMP",
             $sformatf(
-            "Mismatch: PC %h/%h instr %h/%h rd x%0d val %0d/%0d",
+            "Mismatch: PC %h/%h instr %h/%h rd %s%0d/%s%0d val %0d/%0d",
             a.pc,b.pc,
             a.instr,b.instr,
-            a.rd_addr,
+            (a.rd_addr >= 32) ? "f" : "x", a.rd_addr % 32,
+            (b.rd_addr >= 32) ? "f" : "x", b.rd_addr % 32,
             a.rd_data,b.rd_data))
           mismatch_cnt++;
         end
         else begin
           match_cnt++;
           `uvm_info("CMP",
-            $sformatf("Match PC=%h rd=x%0d val=%0d",
-            a.pc,a.rd_addr,a.rd_data),
+            $sformatf("Match PC=%h rd=%s%0d val=%0d",
+            a.pc,(a.rd_addr >= 32) ? "f" : "x",a.rd_addr % 32,a.rd_data),
             UVM_LOW)
         end
       end

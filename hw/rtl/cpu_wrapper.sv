@@ -70,11 +70,12 @@ module cpu_wrapper #(
     // adaptação para commit_if
     //------------------------------------------------------------------
     //! register-write commit only
-    assign cmt.valid   = DUT.regFileWE_WB && (DUT.rd_WB != 5'd0);
+    //! (v4) escritas no register file F também são commits: rd_addr = 32 + rd (f0 a f31)
+    assign cmt.valid   = (DUT.regFileWE_WB && (DUT.rd_WB != 5'd0)) || DUT.regFileWEF_WB;
     //! interface pede 64 bits
     assign cmt.pc      = {{32{1'b0}}, pc_WB_commit}; //! PC da instrução, levado pelo pipeline auxiliar
     assign cmt.instr   = inst_WB_commit;//pega do mem pq foram removidos registros EX/MEM para compensar escritas sincronas em regfile e dataMemory;
-    assign cmt.rd_addr = DUT.rd_WB;
+    assign cmt.rd_addr = {DUT.regFileWEF_WB, DUT.rd_WB}; //! 0..31: x0..x31; 32..63: f0..f31
     assign cmt.rd_data = {{32{1'b0}}, DUT.writeBack_WB};
 
     //! não usados nesta microarquitetura didática

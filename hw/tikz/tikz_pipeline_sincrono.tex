@@ -1,4 +1,3 @@
-% CÓPIA de capitulos/cap08_microarquitetura/tikz_pipeline_sincrono.tex do livro, 2026-11-30 (versões do IP_RISCV).
 % tikz_pipeline_sincrono.tex — pipeline RV32I de 5 estágios readequado a memórias e Register File com leitura
 % síncrona (aula 10-13, subseção "Pipeline readequado..."). Incluído depois de tikz_pipeline.tex.
 % Fonte: microarquitetura validada por UVM (IP_RISCV, hw/rtl/cpu.v; figura hw/tikz/microarquitetura_pipeline.tex):
@@ -9,24 +8,28 @@
 % Versões (as mesmas do IP_RISCV): 1.1 = sem controle de fluxo; 1.2 = com jal e jalr, sem flush (NOPs no programa);
 % 2 = com controle de fluxo (desvios, jal/jalr, flush do INST e do CTRL, PC + 4 levado ao WB); 3 = completo, com
 % forwarding de 5 entradas e RST assíncrono (= figura do IP_RISCV).
+% v4 (\pipesincronofpufig): versão 3 + FPU e Register File F (RV32IF, Tópico RISC-V FPU) = IP_RISCV v4.
 % Coordenadas em px da base (x = 0,2 mm, y para baixo); os acréscimos depois do EX somam \pipedx.
 \newcommand{\pipesincronocomum}{%
   \node[fill=white, inner sep=0.5pt] at (106,407.5) {+4};
   \draw[line width=0.6pt, fill=white] (24,340) circle (5);
   \draw[line width=0.6pt, fill=white] ({714+\pipedx},496) circle (5);
-  \node[font=\small\itshape] at (326,370) {write first};}
+  \node[font=\small\itshape] at (326,370) {write first};
+  \ifpipefpu \node[font=\small\itshape] at (326,170) {write first}; \fi}
+% altura (y) da linha do PC + 4 (campos PC de \pipepcy - 24 a \pipepcy + 24)
+\newcommand{\pipepcy}{72}
 % PC + 4 (PC_Arch) atravessando os registradores de pipeline até o mux do WB, de 3 entradas
 \newcommand{\pipesincronopc}{%
-  \foreach \x in {175, 417, {650+\pipedx}, {875+\pipedx}} \pipecampo{\x}{48}{96}{\large PC}{0}
+  \foreach \x in {175, 417, {650+\pipedx}, {875+\pipedx}} \pipecampo{\x}{\pipepcy-24}{\pipepcy+24}{\large PC}{0}
   \fill (128,407.5) circle (3);
-  \draw[seta] (128,407.5) -- (128,378) -- (165,378) -- (165,72) -- (175,72);
+  \draw[seta] (128,407.5) -- (128,378) -- (165,378) -- (165,\pipepcy) -- (175,\pipepcy);
   \node[font=\scriptsize, rotate=90, anchor=south, inner sep=2pt] at (165,190) {PC\_Arch};
-  \draw[seta] (210,72) -- (417,72);
-  \draw[seta] (452,72) -- ({650+\pipedx},72);
-  \draw[seta] ({685+\pipedx},72) -- ({875+\pipedx},72);
+  \draw[seta] (210,\pipepcy) -- (417,\pipepcy);
+  \draw[seta] (452,\pipepcy) -- ({650+\pipedx},\pipepcy);
+  \draw[seta] ({685+\pipedx},\pipepcy) -- ({875+\pipedx},\pipepcy);
   \draw[blk, fill=white] ({945+\pipedx},282) -- ({963+\pipedx},292) -- ({963+\pipedx},408) -- ({945+\pipedx},418) -- cycle;
   \foreach \y/\c in {300/10, 319/00, 372/01} \node[font=\tiny, anchor=west, inner sep=0.6pt] at ({945+\pipedx},\y) {\c};
-  \draw[seta] ({910+\pipedx},72) -- ({930+\pipedx},72) -- ({930+\pipedx},300) -- ({945+\pipedx},300);
+  \draw[seta] ({910+\pipedx},\pipepcy) -- ({930+\pipedx},\pipepcy) -- ({930+\pipedx},300) -- ({945+\pipedx},300);
   \draw[seta] ({909+\pipedx},319) -- ({945+\pipedx},319);
   \draw[seta] ({922+\pipedx},372) -- ({945+\pipedx},372);
   \draw[ctl] ({953+\pipedx},442) -- ({953+\pipedx},414);
@@ -130,3 +133,118 @@
   \or
     \pipelegenda{red/Forwarding, pipeverde/Instruções de controle de fluxo, black/Básico}
   \fi}
+
+% ---------------------------------------------------------------- v4: versão 3 + FPU (RV32IF), \pipedx = 260
+% Register File F acima do X (lidos em paralelo: decodificação tardia), campos fA e fB no ID/EX, quatro muxes de
+% forwarding de 5 entradas (fA, fB, A, B) com dois seletores (um por operando, que comanda o mux do F e o do X),
+% FPU em paralelo à ALU, mux da entrada A da FPU (fA ou A: fmv.w.x e fcvt.s.w), mux do resultado (ALU ou FPU)
+% e mux do dado de store (B ou fB: fsw); e o auipc: mux na entrada A da ALU com o PC da instrução. O topo sobe para caber o Register File F e a linha do PC.
+\newcommand{\ipexfpu}{%
+  \ipmux{540}{82}{ffa}  \ipmux{540}{182}{ffb}  \ipmux{540}{282}{fa}  \ipmux{540}{382}{fb}
+  % entradas 000 (ID/EX)
+  \draw[seta, pipefpucor] (452,50) -- (ffa-000);
+  \draw[seta, pipefpucor] (452,150) -- (ffb-000);
+  \draw[seta] (452,250) -- (fa-000);
+  \draw[seta] (452,350) -- (fb-000);
+  \begin{scope}[pipefwdcor]
+    % 100: PC + 4 do EX/MEM (x = 485)
+    \fill (955,\pipepcy) circle (3);
+    \draw[fio] (955,\pipepcy) -- (955,-10) -- (485,-10) -- (485,414);  \draw[seta] (485,414) -- (fb-100);
+    \foreach \m/\y in {ffa/114, ffb/214, fa/314} {\fill (485,\y) circle (3);  \draw[seta] (485,\y) -- (\m-100);}
+    % 001: writeBack (linha de escrita dos Register Files, x = 497)
+    \fill (497,\pipeywb) circle (3);
+    \draw[fio] (497,\pipeywb) -- (497,366);  \draw[seta] (497,366) -- (fb-001);
+    \foreach \m/\y in {ffa/66, ffb/166, fa/266} {\fill (497,\y) circle (3);  \draw[seta] (497,\y) -- (\m-001);}
+    % 011: dado lido da memória (x = 509)
+    \fill (1110,475) circle (3);
+    \draw[fio] (1110,475) -- (1110,2) -- (509,2) -- (509,398);  \draw[seta] (509,398) -- (fb-011);
+    \foreach \m/\y in {ffa/98, ffb/198, fa/298} {\fill (509,\y) circle (3);  \draw[seta] (509,\y) -- (\m-011);}
+    % 010: D do EX/MEM, resultado da ALU ou da FPU (x = 521)
+    \fill (965,319) circle (3);
+    \draw[fio] (965,319) -- (965,14) -- (521,14) -- (521,382);  \draw[seta] (521,382) -- (fb-010);
+    \foreach \m/\y in {ffa/82, ffb/182, fa/282} {\fill (521,\y) circle (3);  \draw[seta] (521,\y) -- (\m-010);}
+  \end{scope}
+  % mux da entrada A da FPU: fA (0) ou A (1, fmv.w.x e fcvt.s.w)
+  \draw[blk, draw=pipefpucor] (620,67) -- (638,75) -- (638,119) -- (620,127) -- cycle;
+  \draw[seta, pipefpucor] (ffa-s) -- (620,82);
+  \fill[pipefpucor] (606,282) circle (3);  \draw[seta, pipefpucor] (606,282) -- (606,112) -- (620,112);
+  \draw[ctl, pipefpucor] (629,148) -- (629,123);
+  % FPU
+  \draw[blk, draw=pipefpucor] (660,68) -- (716,96) -- (716,180) -- (660,208) -- (660,150) -- (672,138) -- (660,126) -- cycle;
+  \node[rotate=90, font=\Large] at (695,138) {FPU};
+  \draw[seta, pipefpucor] (638,97) -- (660,97);
+  \draw[seta, pipefpucor] (ffb-s) -- (660,182);
+  \draw[ctl, pipefpucor] (688,40) -- (688,82);  \draw[line width=0.6pt, pipefpucor] (682,66) -- (694,56);
+  \node[font=\footnotesize, anchor=west, inner sep=1pt, pipefpucor] at (693,52) {5};
+  % ALU e mux do imediato
+  \draw[blk] (772,237) -- (842,272) -- (842,377) -- (772,412) -- (772,340) -- (787,325) -- (772,310) -- cycle;
+  \node[rotate=90] at (816,325) {ALU};
+  \draw[ctl] (814,436) -- (814,392);  \draw[line width=0.6pt] (808,425) -- (820,413);
+  % mux da entrada A da ALU: operando A (0) ou PC da instrução (1, auipc), PC + 4 do pipeline do PC menos 4
+  \draw[blk] (745,267) -- (763,275) -- (763,319) -- (745,327) -- cycle;
+  \draw[seta] (fa-s) -- (745,282);
+  \draw[seta] (763,297) -- (772,297);
+  \draw[ctl] (754,350) -- (754,323);
+  \fill (730,\pipepcy) circle (3);  \draw[seta] (730,\pipepcy) -- (730,200);
+  \draw[blk] (716,200) rectangle (744,224);  \node[font=\small] at (730,212) {$-4$};
+  \draw[seta] (730,224) -- (730,312) -- (745,312);
+  \draw[blk] (742,365) -- (760,374) -- (760,441) -- (742,450) -- cycle;
+  \draw[seta] (fb-s) -- (742,382);
+  \draw[seta] (760,398) -- (772,398);
+  \draw[ctl] (751,472) -- (751,446);
+  \draw[seta] (452,584) -- (725,584) -- (725,430) -- (742,430);
+  % mux do resultado: ALU (0) ou FPU (1)
+  \draw[blk, draw=pipefpucor] (862,272) -- (880,281) -- (880,357) -- (862,366) -- cycle;
+  \draw[seta, pipefpucor] (716,138) -- (852,138) -- (852,290) -- (862,290);
+  \draw[seta] (842,340) -- (862,340);
+  \draw[seta] (880,319) -- ({650+\pipedx},319);
+  \draw[ctl, pipefpucor] (871,385) -- (871,362);
+  % mux do dado de store: B (0) ou fB (1, fsw), os dois já com forwarding
+  \draw[blk, draw=pipefpucor] (700,436) -- (718,445) -- (718,503) -- (700,512) -- cycle;
+  \fill[pipefpucor] (640,182) circle (3);  \draw[seta, pipefpucor] (640,182) -- (640,455) -- (700,455);
+  \fill (600,382) circle (3);  \draw[seta] (600,382) -- (600,493) -- (700,493);
+  \draw[seta] (718,474) -- ({650+\pipedx},474);
+  \draw[ctl, pipefpucor] (709,535) -- (709,508);
+  % fowardingControl: seletor do operando A (x = 588: muxes fA e A) e do B (x = 576: muxes fB e B)
+  \draw[blk, draw=pipefwdcor, rounded corners=6pt] (545,600) rectangle (700,645);
+  \node[font=\small] at (622.5,622.5) {fowardingControl};
+  \begin{scope}[pipefwdcor]
+    \draw[fio] (588,600) -- (588,132) -- (552,132);  \draw[seta] (552,132) -- (552,120);
+    \fill (588,332) circle (3);  \draw[fio] (588,332) -- (552,332);  \draw[seta] (552,332) -- (552,320);
+    \draw[fio] (576,600) -- (576,232) -- (552,232);  \draw[seta] (552,232) -- (552,220);
+    \fill (576,432) circle (3);  \draw[fio] (576,432) -- (552,432);  \draw[seta] (552,432) -- (552,420);
+    \foreach \x in {576, 588} \draw[line width=0.6pt] ({\x-5},{556}) -- ({\x+5},{546});
+    \node[font=\tiny, anchor=west, inner sep=1pt] at (590,560) {3};
+    % entradas: rs1/rs2 (com a classe, X ou F) do ID/EX; rd e RegWrite (xWE e fWE) do EX/MEM e do MEM/WB
+    \draw[seta] (452,660) -- (560,660) -- (560,645);
+    \draw[seta] (452,672) -- (577,672) -- (577,645);
+    \draw[seta] (1170,655) -- (1188,655) -- (1188,808) -- (594,808) -- (594,645);
+    \draw[seta] (1170,667) -- (1180,667) -- (1180,796) -- (611,796) -- (611,645);
+    \draw[seta] (945,655) -- (967,655) -- (967,784) -- (628,784) -- (628,645);
+    \draw[seta] (945,667) -- (959,667) -- (959,772) -- (645,772) -- (645,645);
+    \draw[seta] (945,679) -- (951,679) -- (951,760) -- (662,760) -- (662,645);
+    \node[font=\tiny, anchor=south, inner sep=1pt] at (505,660) {rs1\_IDEX, rs1F};
+    \node[font=\tiny, anchor=north, inner sep=1pt] at (505,672) {rs2\_IDEX, rs2F};
+    \foreach \x/\t in {594/rd\_MEMWB, 611/{xWE, fWE\_MEMWB}, 628/rd\_EXMEM, 645/{xWE, fWE\_EXMEM}, 662/ResultSrc\_EXMEM}
+      \node[font=\tiny, rotate=90, anchor=north, inner sep=1pt] at ({\x+1},708) {\t};
+  \end{scope}
+  \node at (800,190) {Execute};}
+\newcommand{\pipesincronofpufig}{%
+  \pipefputrue \pipeimemclktrue \pipememclktrue \pipectlexttrue \piperesettrue \pipeflushinsttrue
+  \renewcommand{\piperfclk}{1}
+  \colorlet{pipedesviocor}{pipeverde}  \colorlet{pipeflushcor}{pipeverde}  \colorlet{pipefwdcor}{red}
+  \colorlet{pipefpucor}{pipeazul}
+  \renewcommand{\pipewbrot}{695}\renewcommand{\pipewbrotx}{975}\renewcommand{\pipewbfonte}{\large}
+  \renewcommand{\pipeyt}{-150}\renewcommand{\pipeyr}{-130}\renewcommand{\pipeywb}{-40}\renewcommand{\pipeyc}{-34}
+  \renewcommand{\pipeyid}{20}\renewcommand{\pipepcy}{-95}
+  \renewcommand{\pipezflabel}{flags (zero, less, lessUnsigned)}
+  \renewcommand{\pipezfx}{792}\renewcommand{\pipezfy}{402}\renewcommand{\pipedesviody}{75}
+  \renewcommand{\pipedx}{260}\renewcommand{\pipeex}{\ipexfpu}
+  \pipedesvioliga
+  \pipefigsemtab{4/}{2/}{1/}{3/}{5/}
+  \pipesincronocomum
+  \pipesincronopc
+  \draw[line width=0.6pt, pipedesviocor] ({\pipezfx-5},{\pipezfy+95}) -- ({\pipezfx+5},{\pipezfy+85});
+  \node[font=\footnotesize, anchor=west, inner sep=1pt, pipedesviocor] at ({\pipezfx+4},{\pipezfy+98}) {3};
+  \node[font=\tiny] at (119,{\pipeyb+44}) {(assíncrono)};
+  \pipelegenda{red/Forwarding, pipeazul/Apenas instruções RV32F, pipeverde/Instruções de controle de fluxo, black/Básico}}
