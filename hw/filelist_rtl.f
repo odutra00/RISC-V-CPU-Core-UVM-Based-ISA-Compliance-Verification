@@ -1,0 +1,21 @@
+// RTL do IP_RISCV v3 (caminhos a partir da raiz do projeto UVM); incluir com -f hw/filelist_rtl.f
+hw/rtl/alu.v
+hw/rtl/aludec.v
+hw/rtl/maindec.v
+hw/rtl/control.v
+hw/rtl/MemoryByteAddressable/byteEnableDecoder.v
+hw/rtl/MemoryByteAddressable/memory_write_first.v
+hw/rtl/MemoryByteAddressable/memByteAddressable32WF.v
+hw/rtl/MemoryByteAddressable/memReadManager.v
+hw/rtl/MemoryByteAddressable/memTopo32LittleEndian.v
+hw/rtl/branchControl.v
+hw/rtl/extend.v
+hw/rtl/mux.v
+hw/rtl/mux4.v
+hw/rtl/pc.v
+hw/rtl/register.v
+hw/rtl/registerfileWF.v
+hw/rtl/fowardingControl.v
+hw/rtl/fowardingMux.v
+hw/rtl/cpu.v
+hw/rtl/cpu_wrapper.sv

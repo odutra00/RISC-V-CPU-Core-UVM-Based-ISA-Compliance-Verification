@@ -1,0 +1,132 @@
+% CÓPIA de capitulos/cap08_microarquitetura/tikz_pipeline_sincrono.tex do livro, 2026-11-30 (versões do IP_RISCV).
+% tikz_pipeline_sincrono.tex — pipeline RV32I de 5 estágios readequado a memórias e Register File com leitura
+% síncrona (aula 10-13, subseção "Pipeline readequado..."). Incluído depois de tikz_pipeline.tex.
+% Fonte: microarquitetura validada por UVM (IP_RISCV, hw/rtl/cpu.v; figura hw/tikz/microarquitetura_pipeline.tex):
+%   - memória de programa e memória de dados (memory_write_first / memTopo32LittleEndian do Tópico de memórias)
+%     com escrita e leitura síncronas na borda de descida (n_clk): bolinha antes do clock;
+%   - Register File write first com bypass (registerfileWF), escrito na borda de subida;
+%   - PC + 4 (memória endereçada por byte).
+% Versões (as mesmas do IP_RISCV): 1.1 = sem controle de fluxo; 1.2 = com jal e jalr, sem flush (NOPs no programa);
+% 2 = com controle de fluxo (desvios, jal/jalr, flush do INST e do CTRL, PC + 4 levado ao WB); 3 = completo, com
+% forwarding de 5 entradas e RST assíncrono (= figura do IP_RISCV).
+% Coordenadas em px da base (x = 0,2 mm, y para baixo); os acréscimos depois do EX somam \pipedx.
+\newcommand{\pipesincronocomum}{%
+  \node[fill=white, inner sep=0.5pt] at (106,407.5) {+4};
+  \draw[line width=0.6pt, fill=white] (24,340) circle (5);
+  \draw[line width=0.6pt, fill=white] ({714+\pipedx},496) circle (5);
+  \node[font=\small\itshape] at (326,370) {write first};}
+% PC + 4 (PC_Arch) atravessando os registradores de pipeline até o mux do WB, de 3 entradas
+\newcommand{\pipesincronopc}{%
+  \foreach \x in {175, 417, {650+\pipedx}, {875+\pipedx}} \pipecampo{\x}{48}{96}{\large PC}{0}
+  \fill (128,407.5) circle (3);
+  \draw[seta] (128,407.5) -- (128,378) -- (165,378) -- (165,72) -- (175,72);
+  \node[font=\scriptsize, rotate=90, anchor=south, inner sep=2pt] at (165,190) {PC\_Arch};
+  \draw[seta] (210,72) -- (417,72);
+  \draw[seta] (452,72) -- ({650+\pipedx},72);
+  \draw[seta] ({685+\pipedx},72) -- ({875+\pipedx},72);
+  \draw[blk, fill=white] ({945+\pipedx},282) -- ({963+\pipedx},292) -- ({963+\pipedx},408) -- ({945+\pipedx},418) -- cycle;
+  \foreach \y/\c in {300/10, 319/00, 372/01} \node[font=\tiny, anchor=west, inner sep=0.6pt] at ({945+\pipedx},\y) {\c};
+  \draw[seta] ({910+\pipedx},72) -- ({930+\pipedx},72) -- ({930+\pipedx},300) -- ({945+\pipedx},300);
+  \draw[seta] ({909+\pipedx},319) -- ({945+\pipedx},319);
+  \draw[seta] ({922+\pipedx},372) -- ({945+\pipedx},372);
+  \draw[ctl] ({953+\pipedx},442) -- ({953+\pipedx},414);
+  \draw[line width=0.6pt] ({948+\pipedx},434) -- ({958+\pipedx},424);
+  \node[font=\tiny, anchor=west, inner sep=1pt] at ({957+\pipedx},436) {2};}
+% EX com forwarding de 5 entradas (seletor de 3 bits), para \pipedx = 150 (versão 3)
+\newcommand{\ipmux}[3]{%
+  \draw[blk, draw=pipefwdcor] (#1,{#2-42}) -- ({#1+24},{#2-34}) -- ({#1+24},{#2+34}) -- (#1,{#2+42}) -- cycle;
+  \foreach \k/\c in {0/000, 1/001, 2/010, 3/011, 4/100} {
+    \node[font=\tiny, anchor=west, inner sep=0.6pt] at (#1,{#2-32+16*\k}) {\c};
+    \coordinate (#3-\c) at (#1,{#2-32+16*\k});}
+  \coordinate (#3-s) at ({#1+24},#2);}
+\newcommand{\ipex}{%
+  \ipmux{585}{303}{fa}  \ipmux{540}{404}{fb}
+  \draw[seta] (452,271) -- (fa-000);
+  \draw[seta] (452,372) -- (fb-000);
+  \begin{scope}[pipefwdcor]
+    % 100: PC + 4 do EX/MEM (barramento em x = 485)
+    \fill (845,72) circle (3);
+    \draw[fio] (845,72) -- (845,130) -- (485,130) -- (485,436);
+    \draw[seta] (485,436) -- (fb-100);  \fill (485,335) circle (3);  \draw[seta] (485,335) -- (fa-100);
+    % 001: writeBack (linha de escrita do Register File, x = 497)
+    \fill (497,152) circle (3);
+    \draw[fio] (497,152) -- (497,388);
+    \draw[seta] (497,388) -- (fb-001);  \fill (497,287) circle (3);  \draw[seta] (497,287) -- (fa-001);
+    % 011: dado lido da memória (x = 509)
+    \fill (1000,475) circle (3);
+    \draw[fio] (1000,475) -- (1000,162) -- (509,162) -- (509,420);
+    \draw[seta] (509,420) -- (fb-011);  \fill (509,319) circle (3);  \draw[seta] (509,319) -- (fa-011);
+    % 010: resultado da ALU no EX/MEM (x = 521)
+    \fill (855,319) circle (3);
+    \draw[fio] (855,319) -- (855,172) -- (521,172) -- (521,404);
+    \draw[seta] (521,404) -- (fb-010);  \fill (521,303) circle (3);  \draw[seta] (521,303) -- (fa-010);
+  \end{scope}
+  \draw[seta] (fa-s) -- (692,303);
+  \draw[seta] (fb-s) -- (662,404);
+  \fill (620,404) circle (3);  \draw[seta] (620,404) -- (620,474) -- (800,474);
+  \draw[seta] (452,584) -- (645,584) -- (645,425) -- (662,425);
+  \draw[blk, draw=pipefwdcor, rounded corners=6pt] (545,600) rectangle (700,645);
+  \node[font=\small] at (622.5,622.5) {fowardingControl};
+  \draw[seta, pipefwdcor] (552,600) -- (552,442);
+  \draw[seta, pipefwdcor] (597,600) -- (597,341);
+  \foreach \x in {552, 597} {\draw[line width=0.6pt, pipefwdcor] ({\x-5},{506}) -- ({\x+5},{494});
+    \node[font=\tiny, anchor=west, inner sep=1pt, pipefwdcor] at ({\x+4},507) {3};}
+  \begin{scope}[pipefwdcor]
+    \draw[seta] (452,660) -- (560,660) -- (560,645);
+    \draw[seta] (452,672) -- (577,672) -- (577,645);
+    \draw[seta] (1060,655) -- (1078,655) -- (1078,808) -- (594,808) -- (594,645);
+    \draw[seta] (1060,667) -- (1070,667) -- (1070,796) -- (611,796) -- (611,645);
+    \draw[seta] (835,655) -- (857,655) -- (857,784) -- (628,784) -- (628,645);
+    \draw[seta] (835,667) -- (849,667) -- (849,772) -- (645,772) -- (645,645);
+    \draw[seta] (835,679) -- (841,679) -- (841,760) -- (662,760) -- (662,645);
+    \node[font=\tiny, anchor=south, inner sep=1pt] at (512,660) {rs1\_IDEX};
+    \node[font=\tiny, anchor=north, inner sep=1pt] at (512,672) {rs2\_IDEX};
+    \foreach \x/\t in {594/rd\_MEMWB, 611/RegWrite\_MEMWB, 628/rd\_EXMEM, 645/RegWrite\_EXMEM, 662/ResultSrc\_EXMEM}
+      \node[font=\tiny, rotate=90, anchor=north, inner sep=1pt] at ({\x+1},708) {\t};
+  \end{scope}
+  \node at (620,205) {Execute};
+  \pipealu}
+% versão 1.2: só jal e jalr, sem flush (os NOPs depois dos saltos ficam por conta do programa): jmpFlag e jmpOffset
+% do ID (jal), jalrFlag do CTRL do ID/EX e o destino do jalr, calculado pela ALU, até o PC
+\newcommand{\pipesincronojalfios}{%
+  \fill[pipedesviocor] (630,326) circle (3);
+  \pipesinal{34}{835}{630}{326}{jalrTarget (resultado da ALU)}
+  \draw[fio, pipedesviocor] (452,700) -- (462,700);
+  \pipesinal{44}{815}{462}{700}{jalrFlag}
+  \pipesinal{64}{775}{392}{517.6}{jmpFlag}
+  \fill[pipedesviocor] (382,584) circle (3);
+  \pipesinal{74}{755}{382}{584}{jmpOffset}
+  \draw[line width=0.6pt, pipedesviocor] (625,620) -- (635,610);
+  \node[font=\footnotesize, anchor=west, inner sep=1pt, pipedesviocor] at (634,623) {32};}
+% \pipesincronofig{n}: 1 = versão 1.1; 2 = versão 1.2; 3 = versão 2; 4 = versão 3
+\newcommand{\pipesincronofig}[1]{%
+  \pipeimemclktrue \pipememclktrue \pipectlexttrue
+  \renewcommand{\piperfclk}{1}
+  \colorlet{pipedesviocor}{pipeverde}  \colorlet{pipeflushcor}{pipeverde}  \colorlet{pipefwdcor}{red}
+  \renewcommand{\pipewbrot}{695}\renewcommand{\pipewbrotx}{975}\renewcommand{\pipewbfonte}{\large}
+  \ifnum#1>1 \renewcommand{\pipeyt}{20}\renewcommand{\pipeyr}{40}\pipedesvioliga\fi
+  \ifnum#1=2 \renewcommand{\pipedesviofios}{\pipesincronojalfios}\fi
+  \ifnum#1>2 \renewcommand{\pipezflabel}{flags (zero, less, lessUnsigned)}\pipeflushinsttrue\fi
+  \ifnum#1>3
+    \piperesettrue
+    \renewcommand{\pipezfx}{712}\renewcommand{\pipezfy}{402}\renewcommand{\pipedesviody}{75}
+    \renewcommand{\pipedx}{150}\renewcommand{\pipeex}{\ipex}
+    \pipedesvioliga
+  \fi
+  \pipefigsemtab{4/}{2/}{1/}{3/}{5/}
+  \pipesincronocomum
+  \ifnum#1>1 \pipesincronopc \fi
+  \ifnum#1>2
+    % três flags da ALU (zero, less, lessUnsigned): traço com a largura no fio vertical
+    \draw[line width=0.6pt, pipedesviocor] ({\pipezfx-5},{\pipezfy+95}) -- ({\pipezfx+5},{\pipezfy+85});
+    \node[font=\footnotesize, anchor=west, inner sep=1pt, pipedesviocor] at ({\pipezfx+4},{\pipezfy+98}) {3};
+  \fi
+  \ifnum#1>3 \node[font=\tiny] at (119,{\pipeyb+44}) {(assíncrono)}; \fi
+  \ifcase#1 \or
+  \or
+    \pipelegenda{pipeverde/Instruções de salto (jal e jalr), black/Básico}
+  \or
+    \pipelegenda{pipeverde/Instruções de controle de fluxo, black/Básico}
+  \or
+    \pipelegenda{red/Forwarding, pipeverde/Instruções de controle de fluxo, black/Básico}
+  \fi}

@@ -206,10 +206,12 @@ project/
 │       └── ref_scoreboard.sv
 │           Entrada - Scoreboard UVM que compara DUT vs referência (Spike/DPI)
 |
--├── filelist.f (Liste todos os arquivos de seu projeto)
-│   Entrada - Lista de arquivos RTL para o simulador (Xcelium/Questa/etc)
+-├── filelist.f (ambiente UVM; inclui os arquivos do seu projeto com -f hw/filelist_rtl.f)
+│   Entrada - Lista de arquivos para o simulador (Xcelium/Questa/etc)
 │
 -├── hw
+-│   ├── filelist_rtl.f (Liste todos os arquivos de seu projeto; o arquivo do repositório é um modelo,
+-│   │                   com os arquivos do IP_RISCV v3: troque pelos seus)
 -│   └── rtl - arquivos que implementam seu projeto
 -│       │
 -│       ├── cpu_wrapper.sv
@@ -288,6 +290,14 @@ ou
 ```make
 SRC = $(ASM_DIR)/branch_test.asm
 ```
+
+O programa também pode ser escolhido na linha de comando, sem editar o `Makefile`, junto com a memória de dados do processador (`MEM=byte`, padrão, ou `MEM=word`; passa o parâmetro `BYTE_ADDRESSABLE` ao `cpu_wrapper`):
+
+```bash
+make full SRC=assembly/teste_v2_word.asm MEM=word
+```
+
+Os programas `assembly/teste_<versão>_<word|byte>.asm` testam as versões do IP_RISCV (`v1.1`, `v1.2`, `v2` e `v3`, *tags* do repositório IP_RISCV); os das versões sem *forwarding* já trazem os NOPs necessários.
 
 
 

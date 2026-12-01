@@ -1,0 +1,14 @@
+% microarquitetura_pipeline_wrapper.tex — compila microarquitetura_pipeline.tex como figura avulsa.
+% Uso (nesta pasta):  xelatex microarquitetura_pipeline_wrapper.tex
+%   -> microarquitetura_pipeline_wrapper.pdf (renomear para microarquitetura_pipeline.pdf)
+% Estilos e bases do datapath: cópias do livro (tikz_estilos.tex, tikz_pipeline.tex e tikz_pipeline_sincrono.tex).
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage[siunitx]{circuitikz}
+\input{tikz_estilos}
+\input{tikz_pipeline}
+\input{tikz_pipeline_sincrono}
+\begin{document}
+\input{microarquitetura_pipeline}
+\end{document}

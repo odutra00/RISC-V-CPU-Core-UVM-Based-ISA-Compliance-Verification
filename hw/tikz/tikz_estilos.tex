@@ -1,0 +1,320 @@
+% tikz_estilos.tex — estilos comuns dos desenhos TikZ do livro (INSTRUCOES_FIGURAS.md, seção 3)
+% Incluído por todo Figures/tikz/<nome>_wrapper.tex. Mudar aqui muda o visual de todas as figuras.
+\usetikzlibrary{calc, positioning, decorations.pathreplacing, arrows.meta, shapes.geometric, shapes.arrows, shapes.misc, automata, fit, backgrounds}
+
+\tikzset{
+  % linhas
+  fio/.style        = {line width=0.8pt},                 % sinal de 1 bit
+  barramento/.style = {line width=2.4pt},                 % barramento (vários bits)
+  contorno/.style   = {line width=0.9pt},                 % contorno de blocos
+  seta/.style       = {fio, -{Latex[length=2.2mm]}},
+  % texto
+  rotulo/.style     = {font=\large},
+  rotulobloco/.style= {font=\Large, align=center},
+  % blocos
+  bloco/.style      = {contorno, draw, minimum width=2.4cm, minimum height=1.4cm, align=center, font=\large},
+  setabloco/.style  = {contorno, draw, single arrow, single arrow head extend=3mm, minimum height=1.6cm,
+                       minimum width=1.4cm, inner sep=0pt},
+}
+
+% \muxtrap{nome}{x}{y}{largura}{altura}{recuo}
+%   Trapézio de MUX/DEMUX: lado esquerdo vertical de (x,y) a (x,y+altura); lado direito recuado
+%   (recuo) em cima e embaixo. Define coordenadas:
+%   nome-c (centro), nome-sel (meio da aresta inferior), nome-out (meio do lado direito),
+%   nome-l (meio do lado esquerdo).
+\newcommand{\muxtrap}[6]{%
+  \draw[contorno] (#2,#3) -- (#2,#3+#5) -- (#2+#4,#3+#5-#6) -- (#2+#4,#3+#6) -- cycle;
+  \coordinate (#1-c)   at (#2+#4/2, #3+#5/2);
+  \coordinate (#1-sel) at (#2+#4/2, #3+#6/2);
+  \coordinate (#1-out) at (#2+#4, #3+#5/2);
+  \coordinate (#1-l)   at (#2, #3+#5/2);
+}
+
+% ---------------------------------------------------------------- mapas de Karnaugh
+% \kmapa{prefixo}{var. linhas}{var. colunas}{{l1c1,l1c2,l1c3,l1c4},{l2...},{l3...},{l4...}}
+%   Grade 4x4 (ordem Gray 00,01,11,10) com canto diagonal, origem no canto superior esquerdo da grade.
+%   Define (prefixo-r-c) no centro de cada célula (r,c = 1..4) e (prefixo-grade) = retângulo da grade
+%   via (prefixo-NO) e (prefixo-SE). Valores vazios ({}) desenham o mapa em branco.
+\newcommand{\kmapa}[4]{%
+  \def\kw{1.0}\def\kh{0.72}%
+  \draw[gray!55, line width=0.4pt] (0,0) grid[xstep=\kw, ystep=\kh] (4*\kw,-4*\kh);
+  \draw[contorno] (0,0) rectangle (4*\kw,-4*\kh);
+  \coordinate (#1-NO) at (0,0); \coordinate (#1-SE) at (4*\kw,-4*\kh);
+  \foreach \g [count=\k] in {00,01,11,10} {
+    \node[font=\large] at ({(\k-0.5)*\kw}, 0.32) {\g};
+    \node[font=\large] at (-0.42, {-(\k-0.5)*\kh}) {\g};
+  }
+  \draw[fio] (-1.05,0.82) -- (-0.02,0.03);
+  \node[font=\large, anchor=south west] at (-0.92,0.80) {#3};   % variáveis das colunas (acima da diagonal)
+  \node[font=\large, anchor=east] at (-1.02,0.50) {#2};          % variáveis das linhas (à esquerda)
+  \foreach \linha [count=\r] in {#4} {
+    \foreach \v [count=\c] in \linha {
+      \coordinate (#1-\r-\c) at ({(\c-0.5)*\kw}, {-(\r-0.5)*\kh});
+      \node[font=\large] at (#1-\r-\c) {\v};
+    }
+  }
+}
+% agrupamentos (preenchimento translúcido + contorno), cores como nos slides originais
+\tikzset{
+  grupo/.style      = {line width=1.0pt, fill opacity=0.28, draw opacity=1},
+  grupoverde/.style = {grupo, draw={rgb,255:red,155;green,187;blue,89}, fill={rgb,255:red,155;green,187;blue,89}},
+  grupolaranja/.style={grupo, draw={rgb,255:red,247;green,150;blue,70}, fill={rgb,255:red,247;green,150;blue,70}},
+  grupoazul/.style  = {grupo, draw={rgb,255:red,31;green,73;blue,125}, fill={rgb,255:red,79;green,129;blue,189}},
+  grupovermelho/.style={grupo, draw={rgb,255:red,192;green,80;blue,77}, fill={rgb,255:red,192;green,80;blue,77}},
+  grupoaroxo/.style = {grupo, draw={rgb,255:red,128;green,100;blue,162}, fill={rgb,255:red,178;green,161;blue,199}},
+}
+
+% \demuxtrap{nome}{x}{y}{largura}{altura}{recuo}
+%   Trapézio de DEMUX (espelho do MUX): lado direito vertical de (x+largura,y) a (x+largura,y+altura);
+%   lado esquerdo recuado. Define nome-c, nome-sel (meio da aresta inferior), nome-in (meio do lado
+%   esquerdo) e nome-r (meio do lado direito).
+\newcommand{\demuxtrap}[6]{%
+  \draw[contorno] (#2,#3+#6) -- (#2,#3+#5-#6) -- (#2+#4,#3+#5) -- (#2+#4,#3) -- cycle;
+  \coordinate (#1-c)   at (#2+#4/2, #3+#5/2);
+  \coordinate (#1-sel) at (#2+#4/2, #3+#6/2);
+  \coordinate (#1-in)  at (#2, #3+#5/2);
+  \coordinate (#1-r)   at (#2+#4, #3+#5/2);
+}
+
+% ---------------------------------------------------------------- flip-flops (cap04)
+% \ffcaixa[estilo]{nome}{x}{y}{largura}{altura}
+%   Caixa de flip-flop com canto inferior esquerdo em (x,y). Só a caixa: rótulos e pinos ficam por conta da
+%   figura (cada original tem sua convenção). Define: nome-d (entrada de dados, esquerda alto),
+%   nome-clk (esquerda, 1/3 da altura), nome-k (esquerda, baixo), nome-q (direita alto), nome-qn (direita baixo),
+%   nome-c (centro), nome-b (meio da base), nome-t (meio do topo).
+\newcommand{\ffcaixa}[6][]{%
+  \draw[contorno, #1] (#3,#4) rectangle ++(#5,#6);
+  \coordinate (#2-d)   at (#3, #4+#6-0.45);
+  \coordinate (#2-clk) at (#3, #4+#6*0.34);
+  \coordinate (#2-k)   at (#3, #4+0.3);
+  \coordinate (#2-q)   at (#3+#5, #4+#6-0.45);
+  \coordinate (#2-qn)  at (#3+#5, #4+0.4);
+  \coordinate (#2-c)   at (#3+#5/2, #4+#6/2);
+  \coordinate (#2-b)   at (#3+#5/2, #4);
+  \coordinate (#2-t)   at (#3+#5/2, #4+#6);
+}
+% \bordaclk{coordenada}: triângulo de entrada de clock (borda) desenhado para dentro da caixa
+\newcommand{\bordaclk}[1]{\draw[contorno] ($(#1)+(0,0.2)$) -- ++(0.22,-0.2) -- ++(-0.22,-0.2);}
+\tikzset{ponto/.style={circle, fill, inner sep=1.3pt}}
+
+% \ffjk{nome}{x}{y}{rótulo do clock}{borda}  — flip-flop JK 2,2 x 2,0 (canto inferior esquerdo em x,y)
+%   borda: 0 = subida (só triângulo), 1 = descida (bolinha antes do triângulo).
+%   Define nome-j, nome-k, nome-clk (ponto de ligação do clock), nome-q, nome-qn, nome-c, nome-x (x do Set/Clr).
+\newcommand{\ffjk}[5]{%
+  \draw[contorno] (#2,#3) rectangle ++(2.2,2.0);
+  \coordinate (#1-j) at (#2,#3+1.6);  \coordinate (#1-k) at (#2,#3+0.4);
+  \coordinate (#1-q) at (#2+2.2,#3+1.6); \coordinate (#1-qn) at (#2+2.2,#3+0.4);
+  \coordinate (#1-c) at (#2+1.1,#3+1.0);
+  \node[anchor=west] at (#1-j) {J}; \node[anchor=west] at (#1-k) {K};
+  \node[anchor=east] at (#1-q) {Q}; \node[anchor=east] at (#1-qn) {$\overline{\text{Q}}$};
+  \draw[contorno] (#2,#3+1.2) -- ++(0.25,-0.2) -- ++(-0.25,-0.2);
+  \node[anchor=west] at (#2+0.25,#3+1.0) {#4};
+  \ifnum#5=1
+    \draw[contorno, fill=white] (#2-0.08,#3+1.0) circle (0.08); \coordinate (#1-clk) at (#2-0.16,#3+1.0);
+  \else
+    \coordinate (#1-clk) at (#2,#3+1.0);
+  \fi
+}
+% \ffjkset{nome}{x}{y} / \ffjkclr{nome}{x}{y}: Set (topo) / Clr (base), ativos em 0 (bolinha); define nome-set / nome-clr
+\colorlet{verdeset}{green!45!black}
+\newcommand{\ffjkset}[3]{%
+  \draw[contorno, fill=white] (#2+1.3,#3+2.08) circle (0.08); \coordinate (#1-set) at (#2+1.3,#3+2.16);
+  \node[font=\small, text=verdeset, anchor=north] at (#2+1.3,#3+2.0) {Set};
+}
+\newcommand{\ffjkclr}[3]{%
+  \draw[contorno, fill=white] (#2+1.3,#3-0.08) circle (0.08); \coordinate (#1-clr) at (#2+1.3,#3-0.16);
+  \node[font=\small, text=verdeset, anchor=south] at (#2+1.3,#3) {Clr};
+}
+% \umjk{nome}: J = K = 1 (constantes à esquerda)
+\newcommand{\umjk}[1]{\draw[fio] (#1-j) -- ++(-0.3,0) node[left] {1}; \draw[fio] (#1-k) -- ++(-0.3,0) node[left] {1};}
+% \contar{x}{y}: símbolo de pulso com seta na borda de descida (entrada "Contar")
+\newcommand{\contar}[2]{%
+  \draw[fio, blue] (#1,#2) -- ++(0.5,0) -- ++(0,0.5) -- ++(0.3,0) -- ++(0,-0.5) -- ++(0.5,0);
+  \draw[blue, -{Latex[length=1.6mm]}, line width=0.8pt] (#1+0.8,#2+0.45) -- (#1+0.8,#2+0.05);
+}
+
+% ---------------------------------------------------------------- blocos de memória (cap05)
+% \blocomem{título}{largura}{altura}{barramentos à esq.}{bits à esq.}{clocks à esq.}{barramentos à dir.}
+%   Listas no formato {nome/y, nome/y}. Barramento = pino grosso; bit = traço fino; clock = traço fino + triângulo.
+%   Desenha o pino "cs" embaixo, no meio. Origem no canto inferior esquerdo da caixa.
+\newcommand{\blocomem}[7]{%
+  \draw[line width=1.2pt] (0,0) rectangle (#2,#3);
+  \node[anchor=south, font=\Large] at (#2/2,#3+0.05) {#1};
+  \foreach \n/\y in {#4} {\draw[line width=4pt] (-0.4,\y) -- (0,\y); \node[anchor=east, font=\Large] at (-0.4,\y) {\n};}
+  \foreach \n/\y in {#5} {\draw[line width=1.2pt] (-0.4,\y) -- (0,\y); \node[anchor=east, font=\Large] at (-0.4,\y) {\n};}
+  \foreach \n/\y in {#6} {\draw[line width=1.2pt] (-0.4,\y) -- (0,\y); \node[anchor=east, font=\Large] at (-0.4,\y) {\n};
+                         \draw[line width=1.2pt] (0,\y+0.22) -- (0.3,\y) -- (0,\y-0.22);}
+  \foreach \n/\y in {#7} {\draw[line width=4pt] (#2,\y) -- (#2+0.4,\y); \node[anchor=west, font=\Large] at (#2+0.4,\y) {\n};}
+  \draw[line width=1.2pt] (#2/2,0) -- (#2/2,-0.5);
+  \node[anchor=east, font=\Large] at (#2/2-0.05,-0.35) {cs};
+}
+
+% ---------------------------------------------------------------- FIFO circular (cap05)
+% \anelfifo{x}{y}{posições ocupadas}{pos. rd}{rd ptr (bits)}{pos. wr}{wr ptr (bits)}
+%   Anel de 8 posições (0 no alto, sentido horário), ocupadas em cinza. Os ponteiros apontam para o
+%   início da posição (0-7) com o valor em binário ao lado. Ponteiros na mesma posição: rótulos afastados.
+\newcommand{\anelfifo}[7]{%
+  \begin{scope}[shift={(#1,#2)}]
+    \foreach \k in {#3} {\fill[gray!55] ({90-45*\k}:0.72) -- ({90-45*\k}:1.1) arc[start angle={90-45*\k}, end angle={45-45*\k}, radius=1.1]
+                           -- ({45-45*\k}:0.72) arc[start angle={45-45*\k}, end angle={90-45*\k}, radius=0.72] -- cycle;}
+    \draw[contorno] (0,0) circle (1.1); \draw[contorno] (0,0) circle (0.72);
+    \foreach \k in {0,...,7} {\draw[contorno] ({90-45*\k}:0.72) -- ({90-45*\k}:1.1); \node[font=\large] at ({67.5-45*\k}:0.91) {\k};}
+    \pgfmathsetmacro{\ar}{90-45*#4}\pgfmathsetmacro{\aw}{90-45*#6}
+    \ifnum#4=#6 \pgfmathsetmacro{\dr}{16}\pgfmathsetmacro{\dw}{-16}\else\pgfmathsetmacro{\dr}{0}\pgfmathsetmacro{\dw}{0}\fi
+    \draw[fio, -{Latex[length=2mm]}] (\ar+\dr:1.95) -- (\ar:1.15);
+    \node[font=\normalsize, anchor={\ar+\dr+180}] at (\ar+\dr:1.95) {rd ptr = #5};
+    \draw[fio, -{Latex[length=2mm]}] (\aw+\dw:1.95) -- (\aw:1.15);
+    \node[font=\normalsize, anchor={\aw+\dw+180}] at (\aw+\dw:1.95) {wr ptr = #7};
+  \end{scope}
+}
+
+% ---------------------------------------------------------------- pipeline (cap08, aulas 00-03)
+% Esquemáticos no padrão do livro. Cores pastel px1..px4 = amostras de X (px1 = mais antiga); pxvazio = sem dado.
+\definecolor{px1}{RGB}{244,190,190}   % rosa
+\definecolor{px2}{RGB}{188,208,240}   % azul
+\definecolor{px3}{RGB}{250,214,165}   % pêssego
+\definecolor{px4}{RGB}{196,228,186}   % verde
+\definecolor{pxvazio}{RGB}{236,236,236}
+\definecolor{px5}{RGB}{214,196,232}   % lilás (5ª amostra/instrução; estágio WB no datapath do pipeline)
+\definecolor{px6}{RGB}{240,232,160}   % amarelo (6ª instrução no datapath do pipeline)
+% Datapath de 5 estágios (cap08, pipe_data_hazard_4_tikz): fundo de cada estágio na cor da instrução que ele
+% processa -- IF = px4!55, ID = px2!55, EX = px1!55, MEM = px3!55, WB = px5!70 (recortados pelo contorno);
+% tabela de estágios: linhas alternadas tabA (250) / tabB (235), célula da instrução na cor cheia (px1..px5).
+\definecolor{tabA}{RGB}{250,250,250}
+\definecolor{tabB}{RGB}{235,235,235}
+\tikzset{
+  opcirc/.style  = {circle, draw, contorno, fill=white, minimum size=0.9cm, inner sep=0pt, font=\Large},  % × ou +
+  amostra/.style = {fill=#1, inner sep=1.5pt},                                  % rótulo com a cor da amostra
+}
+% \ffpipe[estilo]{nome}{x}{y}: flip-flop D 1,6 x 2,0 (\ffcaixa) com D, Q e marca de clock; ex.: \ffpipe[fill=px2]{fa}{0}{0}
+\newcommand{\ffpipe}[4][]{%
+  \ffcaixa[#1]{#2}{#3}{#4}{1.6}{2.0}
+  \node[anchor=west] at (#2-d) {D}; \node[anchor=east] at (#2-q) {Q}; \bordaclk{#2-clk}
+}
+% Pipeline desenrolado de x^3 (cap08, aula 00-01, full_diagrama_0..3), coordenadas em px (y para baixo).
+% \regpipe{x1}{y1}{x2}{y2}{cor}{rótulo}{fonte}: registrador com marca de clock
+\newcommand{\regpipe}[7]{%
+  \draw[fill=#5, contorno] (#1,#2) rectangle (#3,#4);
+  \draw[contorno] (#1,{#2+5}) -- ({#1+14},{(#2+#4)/2}) -- (#1,{#4-5});
+  \node[font=#7] at ({(#1+#3)/2+6},{(#2+#4)/2}) {#6};
+}
+% \pipedesenrolado{nº de pulsos de clk}{cor dos X}{cor X1/XPower1}{cor XPower2/X2}{cor XPower}
+\newcommand{\pipedesenrolado}[5]{%
+  \foreach \x in {107,243,379,515,651} \draw[dashed, gray, line width=0.5pt] (\x,110) -- (\x,720);
+  % colunas em ordem de tempo; a borda de subida fecha cada coluna (valores estáveis antes dela), como no
+  % pipeline enrolado (aula 02-03). O 1º período começa sem borda.
+  \draw[fio] (38,205) -- (243,205) -- (243,148) -- ++(34,0);
+  \ifnum#1>1
+    \foreach \k in {2,...,#1} \draw[fio] ({243+136*(\k-2)},148) -- ({311+136*(\k-2)},148) -- ({311+136*(\k-2)},205)
+      -- ({243+136*(\k-1)},205) -- ({243+136*(\k-1)},148) -- ++(34,0);
+  \fi
+  \foreach \k in {1,...,#1} \node[font=\large] at ({243+136*(\k-1)},742) {\k º CLK};
+  \node[font=\LARGE] at (22,170) {clk};
+  \node[font=\LARGE] at (45,272) {$X$};
+  \node[font=\LARGE] at (35,333) {X1};
+  \node[font=\large] at (52,425) {XPower1};
+  \node[font=\LARGE] at (38,508) {X2};
+  \node[font=\large] at (48,603) {XPower2};
+  \node[font=\large] at (42,670) {XPower};
+  % circuito
+  \draw[dashed, gray, line width=0.5pt] (651,248) -- (975,248) (651,371) -- (975,371) (651,537) -- (975,537);
+  \draw[seta] (733,195) -- (733,236);
+  \draw[seta] (880,195) -- (880,236);
+  \node[fill=#2, font=\LARGE, inner sep=3pt] at (733,175) {$X$};
+  \node[fill=#2, font=\LARGE, inner sep=3pt] at (880,175) {$X$};
+  \regpipe{690}{236}{787}{264}{#3}{X1}{\Large}
+  \regpipe{823}{236}{953}{270}{#3}{XPower1}{\normalsize}
+  \regpipe{692}{360}{823}{394}{#4}{XPower2}{\normalsize}
+  \regpipe{855}{360}{950}{388}{#4}{X2}{\Large}
+  \regpipe{695}{519}{823}{551}{#5}{XPower}{\normalsize}
+  \node[circle, draw, contorno, fill=white, minimum size={62*0.176mm}, inner sep=0pt, font=\Large] (m1) at (745,307) {$\times$};
+  \node[circle, draw, contorno, fill=white, minimum size={62*0.176mm}, inner sep=0pt, font=\Large] (m2) at (741,453) {$\times$};
+  \draw[seta] (712,264) -- (m1);  \draw[seta] (875,270) -- (m1);  \draw[seta] (770,264) -- (890,360);
+  \draw[seta] (m1) -- (765,360);  \draw[seta] (755,394) -- (m2); \draw[seta] (905,388) -- (m2);
+  \draw[seta] (m2) -- (745,519);
+  \foreach \ex/\ey/\n in {1030/248/1, 1030/371/2, 1030/537/3}
+    \node[fill=pxvazio, draw, line width=0.5pt, font=\Large, inner sep=2pt] at (\ex,\ey) {Estado \n};
+}
+% \celpipe{coluna}{linha}{cor}{texto}: valor na tabela à esquerda (colunas 1..4; linhas 1=X ... 6=XPower),
+%   numa etiqueta com a cor pastel da amostra de X a que pertence
+\newcommand{\celpipe}[4]{%
+  \pgfmathsetmacro{\cyy}{{272,333,425,508,603,670}[#2-1]}%
+  \node[fill=#3, font=\LARGE, inner sep=3pt, minimum width=46*0.176mm] at ({179+133*(#1-1)},\cyy) {#4};
+}
+% \indefcel{coluna}{linha}: valor ainda indefinido (----, para não confundir com a entrada X)
+\newcommand{\indefcel}[2]{%
+  \pgfmathsetmacro{\cyy}{{272,333,425,508,603,670}[#2-1]}%
+  \node[text=gray, font=\LARGE] at ({179+133*(#1-1)},\cyy) {-{}-{}-{}-};
+}
+
+% Pipeline enrolado de x^3 (cap08, aula 02-03), coordenadas em px do original (y para baixo).
+% \circenrolado{cor do MUX e de n1}{cor do registrador}{cor do X de entrada}{cor da saída do MUX}{valor da saída do MUX}
+\newcommand{\circenrolado}[5]{%
+  \begin{scope}[xshift={-259*0.176mm}]   % circuito começa em x = 584 px, junto da tabela
+  \draw[fill=#1, contorno] (908,71) -- (1045,71) -- (1018,151) -- (935,151) -- cycle;
+  \node[font=\large] at (976,111) {MUX};
+  \node[circle, draw, contorno, fill=#1, minimum size={60*0.176mm}, inner sep=0pt, font=\Large] (n1) at (949,255) {$\times$};
+  \node[font=\LARGE, anchor=north east] at (n1.south west) {n1};
+  \node[amostra=#3, font=\LARGE] at (940,22) {$X$};
+  \draw[seta] (940,40) -- (940,71);
+  \draw[seta] (940,55) -- (868,55) -- (868,255) -- (n1.west);
+  \fill (940,55) circle (4);
+  \draw[seta] (976,151) -- node[right=3pt, amostra=#4, font=\Large] {#5} (n1.north);
+  \draw[seta] (n1.south) -- (949,325);
+  \draw[dashed, gray, line width=0.5pt] (843,337) -- (1150,337);
+  \draw[fill=#2, contorno] (905,325) rectangle (1000,349);
+  \draw[contorno] (905,329) -- (919,337) -- (905,345);
+  \draw[seta] (952,349) -- (952,368) -- (1100,368) -- (1100,10) -- (1010,10) -- (1010,71);
+  \node[font=\LARGE, rotate=90, anchor=north] at (1104,190) {XPower};
+  \end{scope}
+}
+% \tempoenrolado{nº de períodos}: grade de tempo (clk avança um período por figura) e rótulos das linhas
+\newcommand{\tempoenrolado}[1]{%
+  \foreach \x in {100,221,343,463} \draw[dashed, gray, line width=0.5pt] (\x,40) -- (\x,360);
+  % a borda de subida fica no FIM de cada período: os valores da coluna são os que estão estáveis antes
+  % dela (n1 é combinacional), e a borda grava n1 em XPower. O 1º período começa sem borda (clk em 0).
+  \draw[fio] (40,121) -- (221,121) -- (221,71) -- ++(30,0);
+  \ifnum#1>1
+    \foreach \k in {2,...,#1} \draw[fio] ({221+121*(\k-2)},71) -- ({282+121*(\k-2)},71) -- ({282+121*(\k-2)},121)
+      -- ({221+121*(\k-1)},121) -- ({221+121*(\k-1)},71) -- ++(30,0);
+  \fi
+  \node[font=\LARGE] at (25,92) {clk};
+  \node[font=\LARGE] at (18,165) {$X$};
+  \node[font=\Large] at (22,220) {mux};
+  \node[font=\Large] at (16,275) {n1};
+  \node[font=\Large] at (40,330) {XPower};
+}
+% \bordaenr{n}: identifica a n-ésima borda de subida do clk, embaixo da linha pontilhada correspondente
+\newcommand{\bordaenr}[1]{\node[font=\large] at ({221+121*(#1-1)},378) {#1º CLK};}
+% \celenr{coluna}{linha 1=X, 2=mux, 3=n1, 4=XPower}{cor}{texto}: valor com a cor pastel da amostra
+\newcommand{\celenr}[4]{%
+  \pgfmathsetmacro{\cyy}{{165,220,275,330}[#2-1]}%
+  \node[amostra=#3, font=\LARGE, minimum width=44*0.176mm] at ({162+121*(#1-1)},\cyy) {#4};
+}
+% \indefenr{coluna}{linha}: valor ainda indefinido (----, para não confundir com a entrada X)
+\newcommand{\indefenr}[2]{%
+  \pgfmathsetmacro{\cyy}{{165,220,275,330}[#2-1]}%
+  \node[text=gray, font=\LARGE] at ({162+121*(#1-1)},\cyy) {-{}-{}-{}-};
+}
+
+% ---------------------------------------------------------------- fluxogramas
+% Padrão do livro: preto e branco, fonte do livro, blocos brancos com contorno, setas `seta`.
+%   fluxoinicio  terminal (início/fim): retângulo de pontas arredondadas
+%   fluxoproc    processo/ação: retângulo
+%   fluxodecisao decisão: losango; as saídas levam rótulos fluxorot (Sim/Não)
+%   fluxoes      entrada/saída de dados: paralelogramo
+%   fluxorot     rótulo de saída da decisão (Sim/Não), junto ao início da seta
+%   fluxocod     trecho de código dentro de um nó (condições em Verilog): \ttfamily
+% Uso: \begin{tikzpicture}[fluxograma] ... \node[fluxodecisao, below=of a] (b) {...}; \draw[seta] (a) -- (b);
+% Ligações: preferir trajetos ortogonais (-| e |-); Sim/Não sempre escritos. Exemplo:
+% cap08/aula_10_13_pipeline_risc/Figures/tikz/fowarding_control_fluxograma.tex
+\tikzset{
+  fluxograma/.style   = {node distance=9mm and 16mm, font=\large},
+  fluxobase/.style    = {draw, contorno, fill=white, align=center, font=\large, inner sep=6pt},
+  fluxoinicio/.style  = {fluxobase, rounded rectangle, minimum height=1cm, minimum width=3cm},
+  fluxoproc/.style    = {fluxobase, minimum height=1.2cm, minimum width=3.6cm},
+  fluxodecisao/.style = {fluxobase, diamond, aspect=2.4, inner sep=1pt},
+  fluxoes/.style      = {fluxobase, trapezium, trapezium left angle=70, trapezium right angle=110, minimum height=1cm},
+  fluxorot/.style     = {font=\normalsize, inner sep=3pt},
+  fluxocod/.style     = {font=\ttfamily\normalsize},
+}

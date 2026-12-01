@@ -30,7 +30,8 @@ module cpu_wrapper #(
     parameter INIT_FILE_RAM    = "assembly/main_data.hex",
     parameter REG_FILE_WIDTH   = 5,
     parameter BYTE_WORD_PROG   = 0,
-    parameter BYTE_WORD_DADOS  = 1
+    parameter BYTE_WORD_DADOS  = 1,
+    parameter BYTE_ADDRESSABLE = 1   //! 1: memória de dados por byte; 0: só palavras
 )(
     input  logic clk,
     input  logic rst_n,      //! reset ativo em 0 (padrão do ambiente UVM)
@@ -42,6 +43,8 @@ module cpu_wrapper #(
     logic [INST_WIDTH-1:0] inst_EX_commit;
     logic [INST_WIDTH-1:0] inst_MEM_commit;
     logic [INST_WIDTH-1:0] inst_WB_commit;
+    //! pipeline auxiliar do PC (todas as versões do IP: a v1.1 não leva o PC até o WB)
+    logic [ADDR_WIDTH-1:0] pc_ID_commit, pc_EX_commit, pc_MEM_commit, pc_WB_commit;
 
     //------------------------------------------------------------------
     // DUT
@@ -56,7 +59,8 @@ module cpu_wrapper #(
         .INIT_FILE_RAM(INIT_FILE_RAM),
         .REG_FILE_WIDTH(REG_FILE_WIDTH),
         .BYTE_WORD_PROG(BYTE_WORD_PROG),
-        .BYTE_WORD_DADOS(BYTE_WORD_DADOS)
+        .BYTE_WORD_DADOS(BYTE_WORD_DADOS),
+        .BYTE_ADDRESSABLE(BYTE_ADDRESSABLE)
     ) DUT (
         .clk(clk),
         .rst(~rst_n)   //! cpu.v usa reset ativo alto
@@ -68,8 +72,8 @@ module cpu_wrapper #(
     //! register-write commit only
     assign cmt.valid   = DUT.regFileWE_WB && (DUT.rd_WB != 5'd0);
     //! interface pede 64 bits
-    assign cmt.pc      = {{32{1'b0}}, (DUT.pc_WB_Arch - 32'd4)}; //subtrai 4 pois estou pegando o PC + 4 do JALR no WB mas o commit é apenas PC
-    assign cmt.instr   = inst_MEM_commit;//pega do mem pq foram removidos registros EX/MEM para compensar escritas sincronas em regfile e dataMemory;
+    assign cmt.pc      = {{32{1'b0}}, pc_WB_commit}; //! PC da instrução, levado pelo pipeline auxiliar
+    assign cmt.instr   = inst_WB_commit;//pega do mem pq foram removidos registros EX/MEM para compensar escritas sincronas em regfile e dataMemory;
     assign cmt.rd_addr = DUT.rd_WB;
     assign cmt.rd_data = {{32{1'b0}}, DUT.writeBack_WB};
 
@@ -86,10 +90,8 @@ module cpu_wrapper #(
     //!Os dados necessários ao commit com o testbench uvm estarão em WB
     //!que é quando ocorre mudança de estado arquitetural (escrita no registerFile).
     //!O que não estiver disponível em WB na cpu.v, pipelinaremos aqui no wrapper.
-    //!Para a minha microarquitetura foi necessário pipelinizar apenas a instrução, que só 
-    //!está disponível no IF e ID. Na microarquitetura proposta pode ser necessário
-    //!pipelinizar o PC também. Aqui não foi necessário pois minha microarquitetura tem a JALR
-    //!implementada, o que faz com que PC + 4 esteja disponível em WB.
+    //!Pipelinizamos a instrução, que só está disponível no IF e no ID, e o PC da instrução,
+    //!que nem todas as versões do IP levam até o WB (a v1.1 não implementa JAL/JALR).
     //!/////////////////// ATENÇÃO //////////////////////////////////////
     //! Pipeline de commit assume ausência de stalls/forwarding no pipeline de cpu.v
     //! Bolhas devem ser inseridas manualmente com NOPs no assembly.
@@ -101,12 +103,20 @@ module cpu_wrapper #(
             inst_EX_commit  <= '0;
             inst_MEM_commit <= '0;
             inst_WB_commit  <= '0;
+            pc_ID_commit    <= '0;
+            pc_EX_commit    <= '0;
+            pc_MEM_commit   <= '0;
+            pc_WB_commit    <= '0;
         end
         else begin
             inst_ID_commit  <= DUT.inst_IF;
             inst_EX_commit  <= inst_ID_commit;
             inst_MEM_commit <= inst_EX_commit;
             inst_WB_commit  <= inst_MEM_commit;
+            pc_ID_commit    <= DUT.pc_IF_Inst;   //! endereço da instrução lida (inst_IF)
+            pc_EX_commit    <= pc_ID_commit;
+            pc_MEM_commit   <= pc_EX_commit;
+            pc_WB_commit    <= pc_MEM_commit;
         end
     end
 

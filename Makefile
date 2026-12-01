@@ -6,6 +6,7 @@
 # make sim
 # make gui
 # make full
+# make full SRC=assembly/teste_v3_word.asm MEM=word   (MEM=byte é o padrão)
 # make clean
 
 #make run
@@ -34,7 +35,7 @@ SPIKE   = /opt/riscv/bin/spike
 #################################################
 ASM_DIR = assembly
 
-SRC      = $(ASM_DIR)/program.asm  
+SRC      = $(ASM_DIR)/program_sem_bolhas.asm # program.asm  
 LDFILE   = $(ASM_DIR)/link.ld  
 OBJ      = $(ASM_DIR)/main.o
 ELF      = $(ASM_DIR)/main.elf
@@ -73,6 +74,15 @@ XRUN_FLAGS = \
 	-dpi
 
 FILELIST = filelist.f
+
+# memória de dados do IP_RISCV: byte (lb/lh/sb/sh, memTopo32LittleEndian) ou word (só lw/sw)
+MEM ?= byte
+ifeq ($(MEM),word)
+BYTE_ADDRESSABLE = 0
+else
+BYTE_ADDRESSABLE = 1
+endif
+DEFPARAM = -defparam riscv_tb_top.u_dut.BYTE_ADDRESSABLE=$(BYTE_ADDRESSABLE)
 
 #################################################
 # DEFAULT
@@ -156,6 +166,7 @@ run: asm hex trace inject
 sim: $(ELF)
 	$(XRUN) $(XRUN_FLAGS) \
 	-f $(FILELIST) \
+	$(DEFPARAM) \
 	-top riscv_tb_top \
 	+UVM_TESTNAME=smoke_test \
 	+UVM_NO_RELNOTES \
@@ -169,6 +180,7 @@ sim: $(ELF)
 gui: $(ELF)
 	$(XRUN) $(XRUN_FLAGS) \
 	-f $(FILELIST) \
+	$(DEFPARAM) \
 	-top riscv_tb_top \
 	-gui \
 	+UVM_TESTNAME=smoke_test \
