@@ -171,6 +171,7 @@ sim: $(ELF)
 	+UVM_TESTNAME=smoke_test \
 	+UVM_NO_RELNOTES \
 	+elf=$(ELF) \
+	+prog_end=$$($(OBJDUMP) -d $(ELF) | awk '/^[[:space:]]*[0-9a-f]+:/ {a=$$1} END {sub(":", "", a); print a}') \
 	-l sim.log
 
 #################################################
@@ -186,6 +187,7 @@ gui: $(ELF)
 	+UVM_TESTNAME=smoke_test \
 	+UVM_NO_RELNOTES \
 	+elf=$(ELF) \
+	+prog_end=$$($(OBJDUMP) -d $(ELF) | awk '/^[[:space:]]*[0-9a-f]+:/ {a=$$1} END {sub(":", "", a); print a}') \
 	-l sim.log \
 	-input "@database -open waves -into waves.shm -default; probe -create -all -depth all; run"
 

@@ -299,6 +299,10 @@ make full SRC=assembly/teste_v2_word.asm MEM=word
 
 Os programas `assembly/teste_<versão>_<word|byte>.asm` testam as versões do IP_RISCV (`v1.1`, `v1.2`, `v2`, `v3` e `v4`, *tags* do repositório IP_RISCV); os das versões sem *forwarding* já trazem os NOPs necessários. Os da `v4` (RV32IF) começam habilitando a FPU no Spike (`lui t0, 0x2` e `csrs mstatus, t0`; o IP trata o `csrs` como instrução sem efeito), e o ambiente compara também as escritas no Register File F (`rd_addr` = 32 + n para `fn`).
 
+O processador *single cycle* da atividade do livro (tópico RISC-V *single cycle*) tem um *wrapper* próprio, sem *pipeline* auxiliar, em `singlecycle/` (ver `singlecycle/README.md`); o programa de teste é `assembly/programa_teste_singlecycle.asm`.
+
+Ao final, o *scoreboard* acusa erro (`LEFT`) se sobrarem *commits* sem par do DUT ou do Spike: sem isso, um programa que o Spike não executa até o fim (por exemplo, um acesso aos endereços 0 a `0xfff`, que no Spike são do módulo de *debug*) daria PASS com só parte das instruções comparadas. Os *commits* do DUT depois da última instrução do programa (PC passado ao simulador por `+prog_end`, do `objdump`) são ignorados (`FORA`), como o `parser.py` já faz com o *trace* do Spike: é o caso de um processador sem desvios (`v1.1`), que passa do fim do programa.
+
 
 
 
