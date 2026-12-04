@@ -7,9 +7,6 @@ INATINGIVEIS = {
     # rs2 de x1, x3, x4: o gerador reserva esses registradores aos valores derivados do PC (nunca são fontes)
     'instr.rs2.x1': 'registrador reservado (PC)', 'instr.rs2.x3': 'registrador reservado (PC)',
     'instr.rs2.x4': 'registrador reservado (PC)',
-    'fwd.a.4.x': 'PC + 4 do EX/MEM (100): o jal descarta 1 instrução e o jalr 2; quando o consumidor do registrador de '
-                 'ligação chega ao EX, o salto já está no MEM/WB (forwarding 001). Entrada provavelmente inatingível',
-    'fwd.b.4.x': 'idem (operando B)',
     'ctrl.result.imm': 'ResultSrc 11 não é usado no IP: o lui passa o imediato pela ALU (passaB, ResultSrc 00)',
 }
 arqs = sys.argv[1:] or sorted(glob.glob('cobertura_*.txt'))
