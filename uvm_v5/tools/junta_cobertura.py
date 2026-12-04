@@ -7,6 +7,14 @@ INATINGIVEIS = {
     # rs2 de x1, x3, x4: o gerador reserva esses registradores aos valores derivados do PC (nunca são fontes)
     'instr.rs2.x1': 'registrador reservado (PC)', 'instr.rs2.x3': 'registrador reservado (PC)',
     'instr.rs2.x4': 'registrador reservado (PC)',
+    # Entrada 100 do forwarding (PC + 4 do EX/MEM), inatingível nesta microarquitetura: o jal é resolvido no ID e
+    # descarta 1 instrução (a do IF); o jalr, no EX, descarta 2 (IF e ID). A primeira instrução que pode ler o
+    # registrador de ligação é a buscada no destino, que entra no pipeline depois do flush; quando ela chega ao EX,
+    # o jal já está no MEM/WB (o valor vem pelo forwarding do WB, 001), e o jalr já saiu do pipeline (o valor vem do
+    # register file); nunca pelo 100.
+    'fwd.a.4.x': 'PC + 4 do EX/MEM (100): inatingível; jal descarta 1 instrução e jalr 2, e o consumidor do '
+                 'registrador de ligação chega ao EX com o jal já no MEM/WB (forwarding 001) e o jalr fora do pipeline',
+    'fwd.b.4.x': 'idem (operando B)',
     'ctrl.result.imm': 'ResultSrc 11 não é usado no IP: o lui passa o imediato pela ALU (passaB, ResultSrc 00)',
 }
 arqs = sys.argv[1:] or sorted(glob.glob('cobertura_*.txt'))
