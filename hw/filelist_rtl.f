@@ -1,4 +1,4 @@
-// RTL do IP_RISCV v4 (caminhos a partir da raiz do projeto UVM); incluir com -f hw/filelist_rtl.f
+// RTL do IP_RISCV v5 (caminhos a partir da raiz do projeto UVM); incluir com -f hw/filelist_rtl.f
 hw/rtl/alu.v
 hw/rtl/aludec.v
 hw/rtl/maindec.v
@@ -8,7 +8,6 @@ hw/rtl/MemoryByteAddressable/byteEnableDecoder.v
 hw/rtl/MemoryByteAddressable/memory_write_first.v
 hw/rtl/MemoryByteAddressable/memByteAddressable32WF.v
 hw/rtl/MemoryByteAddressable/memReadManager.v
-hw/rtl/MemoryByteAddressable/memTopo32LittleEndian.v
 hw/rtl/branchControl.v
 hw/rtl/extend.v
 hw/rtl/mux.v
@@ -23,5 +22,6 @@ hw/rtl/fpu/multiply.v
 hw/rtl/fpu/int2fp.v
 hw/rtl/fpu/fp2int.v
 hw/rtl/fpu/FPU.v
+hw/rtl/core.v
 hw/rtl/cpu.v
 hw/rtl/cpu_wrapper.sv

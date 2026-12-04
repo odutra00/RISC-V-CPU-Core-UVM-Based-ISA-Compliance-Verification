@@ -1,0 +1,73 @@
+% core_wrapper.tex — desenho TikZ standalone (INSTRUCOES_FIGURAS.md, seção 4)
+% Compila com: xelatex core_wrapper.tex (figura do livro, cap. 13); PNG: pdftoppm -png -r 150 -singlefile core_wrapper.pdf ../core_wrapper
+% IP_RISCV versão 5: abstração core (core.v, o que vai para a síntese) e o topo de simulação cpu (cpu.v),
+% com as memórias de programa e de dados em RTL ($readmemh), sem síntese, escritas e lidas na borda de descida.
+\documentclass[tikz,border=2pt]{standalone}
+\usepackage{fontspec}
+\usepackage{amsmath,amssymb}
+\usepackage[siunitx]{circuitikz}
+\usetikzlibrary{patterns}
+\input{tikz_estilos}   % cópia de capitulos/tikz_estilos.tex do livro
+\begin{document}
+\begin{tikzpicture}[font=\large]
+  \tikzset{
+    sub/.style    = {contorno, draw, fill=white, align=center, font=\normalsize, minimum height=1.0cm},
+    mem/.style    = {contorno, draw, fill=pxvazio, align=center},
+    porta/.style  = {font=\ttfamily\normalsize, anchor=south},
+    largura/.style= {font=\footnotesize},
+  }
+  % barramento com traço inclinado e largura
+  \newcommand{\bw}[3]{\draw[line width=0.6pt] (#1-0.08,#2-0.16) -- (#1+0.08,#2+0.16); \node[largura, anchor=north west, inner sep=1pt] at (#1+0.06,#2-0.02) {#3};}
+
+  % ---------------------------------------------------------------- topo de simulação cpu
+  \draw[contorno] (-1.2,0) rectangle (20.2,10.2);
+  \node[anchor=north west, align=left] at (-1.05,10.1) {\texttt{cpu} (\texttt{cpu.v}): topo só para simulação};
+
+  % ---------------------------------------------------------------- fronteira da síntese e core
+  \draw[contorno, dashed] (5.4,1.5) rectangle (13.6,9.2);
+  \node[anchor=south east, font=\normalsize\itshape] at (13.6,9.2) {fronteira da síntese};
+  \draw[contorno, fill=px2!45] (5.8,1.9) rectangle (13.2,8.6);
+  \node[anchor=north] at (9.5,8.5) {\texttt{core} (\texttt{core.v})};
+  \node[sub, minimum width=6.65cm, minimum height=1.15cm] at (9.5,7.2) {\textit{Pipeline} de 5 estágios\\(IF, ID, EX, MEM, WB)};
+  \node[sub, minimum width=3.15cm] at (7.725,5.95) {\textit{Register File} X};
+  \node[sub, minimum width=3.15cm] at (11.275,5.95) {\textit{Register File} F};
+  \node[sub, minimum width=3.15cm] at (7.725,4.65) {ULA e FPU};
+  \node[sub, minimum width=3.15cm] at (11.275,4.65) {\textit{Forwarding}};
+  \node[sub, minimum width=3.15cm, minimum height=1.25cm] at (7.725,3.2) {Controle};
+  \node[sub, minimum width=3.15cm, minimum height=1.25cm] at (11.275,3.2) {Alinhamento\\e extensão de \textit{bytes}};
+
+  % ---------------------------------------------------------------- memórias (RTL, sem síntese)
+  \draw[mem, pattern=north east lines, pattern color=gray!45] (-0.7,3.0) rectangle (2.4,7.2);
+  \node[align=center] at (0.85,6.2) {Memória de\\programa};
+  \node[align=center, font=\normalsize, fill=pxvazio, inner sep=1pt] at (0.85,4.3) {RTL\\\texttt{\$readmemh}\\sem síntese};
+  \draw[mem, pattern=north east lines, pattern color=gray!45] (16.6,3.0) rectangle (19.7,7.2);
+  \node[align=center] at (18.15,6.2) {Memória de\\dados};
+  \node[align=center, font=\normalsize, fill=pxvazio, inner sep=1pt] at (18.15,4.3) {RTL\\\texttt{\$readmemh}\\sem síntese};
+
+  % ---------------------------------------------------------------- portas da memória de programa
+  \draw[seta] (5.8,6.4) -- (2.4,6.4); \node[porta] at (4.1,6.45) {imem\_addr}; \bw{3.1}{6.4}{32}
+  \draw[seta] (2.4,4.0) -- (5.8,4.0); \node[porta] at (4.1,4.05) {imem\_rdata}; \bw{3.1}{4.0}{32}
+
+  % ---------------------------------------------------------------- portas da memória de dados
+  \draw[seta] (13.2,6.8) -- (16.6,6.8); \node[porta] at (14.9,6.85) {dmem\_addr}; \bw{15.9}{6.8}{32}
+  \draw[seta] (13.2,5.95) -- (16.6,5.95); \node[porta] at (14.9,6.0) {dmem\_we};
+  \draw[seta] (13.2,5.1) -- (16.6,5.1); \node[porta] at (14.9,5.15) {dmem\_be}; \bw{15.9}{5.1}{4}
+  \draw[seta] (13.2,4.25) -- (16.6,4.25); \node[porta] at (14.9,4.3) {dmem\_wdata}; \bw{15.9}{4.25}{32}
+  \draw[seta] (16.6,3.4) -- (13.2,3.4); \node[porta] at (14.9,3.45) {dmem\_rdata}; \bw{15.9}{3.4}{32}
+
+  % ---------------------------------------------------------------- clock, reset e borda de descida das memórias
+  \draw[seta] (8.2,-1.0) -- (8.2,1.9); \node[anchor=north, font=\ttfamily] at (8.2,-1.0) {clk};
+  \draw[seta] (10.8,-1.0) -- (10.8,1.9); \node[anchor=north, font=\ttfamily] at (10.8,-1.0) {rst};
+  \fill (8.2,0.9) circle (2.2pt);
+  \draw[fio] (8.2,0.9) -- (6.9,0.9);
+  % inversor (entrada à direita, saída à esquerda)
+  \draw[contorno, fill=white] (6.9,0.6) -- (6.9,1.2) -- (6.25,0.9) -- cycle;
+  \draw[contorno, fill=white] (6.15,0.9) circle (0.1);
+  \draw[fio] (6.05,0.9) -- (0.85,0.9);
+  \node[anchor=south, font=\ttfamily\normalsize] at (3.6,0.9) {n\_clk};
+  \draw[seta] (0.85,0.9) -- (0.85,3.0);
+  \fill (4.0,0.9) circle (2.2pt);
+  \draw[fio] (4.0,0.9) -- (4.0,0.45) -- (18.15,0.45);
+  \draw[seta] (18.15,0.45) -- (18.15,3.0);
+\end{tikzpicture}
+\end{document}

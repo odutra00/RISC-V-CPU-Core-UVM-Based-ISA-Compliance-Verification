@@ -15,7 +15,7 @@
     //!    escrita em memória
     //!    mudança de PC por branch/jump
     //!Você deverá criar pipelinizes para expor os sinais de commit no estágio WB, se necessário.
-    //!Acesse os sinais do topo de sua microarquitetura pelo operador . (ex. DUT.sinal). Nunca crie pinos
+    //!Acesse os sinais do topo de sua microarquitetura pelo operador . (ex. DUT.u_core.sinal). Nunca crie pinos
     //!que não estão na especificação para acessar os sinais. 
     //!Lembre-se: A síntese será feita na sua microarquitetura e não nesse wrapper. Sendo assim, esse wrapper pode
     //!ter tanta estrutura de apoio, sintetizável ou não, quanto necessário.
@@ -71,12 +71,12 @@ module cpu_wrapper #(
     //------------------------------------------------------------------
     //! register-write commit only
     //! (v4) escritas no register file F também são commits: rd_addr = 32 + rd (f0 a f31)
-    assign cmt.valid   = (DUT.regFileWE_WB && (DUT.rd_WB != 5'd0)) || DUT.regFileWEF_WB;
+    assign cmt.valid   = (DUT.u_core.regFileWE_WB && (DUT.u_core.rd_WB != 5'd0)) || DUT.u_core.regFileWEF_WB;
     //! interface pede 64 bits
     assign cmt.pc      = {{32{1'b0}}, pc_WB_commit}; //! PC da instrução, levado pelo pipeline auxiliar
     assign cmt.instr   = inst_WB_commit;//pega do mem pq foram removidos registros EX/MEM para compensar escritas sincronas em regfile e dataMemory;
-    assign cmt.rd_addr = {DUT.regFileWEF_WB, DUT.rd_WB}; //! 0..31: x0..x31; 32..63: f0..f31
-    assign cmt.rd_data = {{32{1'b0}}, DUT.writeBack_WB};
+    assign cmt.rd_addr = {DUT.u_core.regFileWEF_WB, DUT.u_core.rd_WB}; //! 0..31: x0..x31; 32..63: f0..f31
+    assign cmt.rd_data = {{32{1'b0}}, DUT.u_core.writeBack_WB};
 
     //! não usados nesta microarquitetura didática
     assign cmt.mem_we    = 1'b0;
@@ -110,11 +110,11 @@ module cpu_wrapper #(
             pc_WB_commit    <= '0;
         end
         else begin
-            inst_ID_commit  <= DUT.inst_IF;
+            inst_ID_commit  <= DUT.u_core.inst_IF;
             inst_EX_commit  <= inst_ID_commit;
             inst_MEM_commit <= inst_EX_commit;
             inst_WB_commit  <= inst_MEM_commit;
-            pc_ID_commit    <= DUT.pc_IF_Inst;   //! endereço da instrução lida (inst_IF)
+            pc_ID_commit    <= DUT.u_core.pc_IF_Inst;   //! endereço da instrução lida (inst_IF)
             pc_EX_commit    <= pc_ID_commit;
             pc_MEM_commit   <= pc_EX_commit;
             pc_WB_commit    <= pc_MEM_commit;
