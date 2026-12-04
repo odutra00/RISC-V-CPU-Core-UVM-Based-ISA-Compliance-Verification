@@ -1,0 +1,9 @@
+{
+  "pesos": {"int_r": 20, "int_i": 18, "lui_auipc": 6, "load": 10, "store": 8,
+            "branch": 10, "jal": 3, "jalr": 3, "fp_rrr": 12, "fp_cmp": 4,
+            "fp_mv": 4, "fp_cvt": 4, "fp_sgnj": 2, "fp_mem": 6},
+  "p_dependencia": 0.5,
+  "p_x0": 0.03,
+  "p_fp_especial": 0.15,
+  "p_imm_extremo": 0.2
+}
